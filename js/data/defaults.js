@@ -71,7 +71,8 @@ export const DEFAULT_SETTINGS = {
   alarm: {
     enabled: true,
     volume: 0.8,
-    repeats: 2,
+    repeats: 2,            // legacy (unused) — alarms now loop until stopped
+    maxAlarmMin: 20,       // loop auto-expiry cap, configurable in settings
     snoozeMin: 5,
     endSound: 'chime',
     stepSound: 'soft',

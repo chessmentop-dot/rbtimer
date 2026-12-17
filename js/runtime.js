@@ -27,11 +27,11 @@ let worker = null;
 try {
   const workerSrc = `let t=null;onmessage=e=>{if(e.data==='start'){if(t)clearInterval(t);t=setInterval(()=>postMessage('tick'),250)}if(e.data==='stop'){clearInterval(t);t=null}};`;
   worker = new Worker(URL.createObjectURL(new Blob([workerSrc], { type: 'text/javascript' })));
-  worker.onmessage = () => engine.tick();
+  worker.onmessage = () => { engine.tick(); alarm.driverTick?.(); };
 } catch { worker = null; }
 
 /* tiny debug/verification probe (used by tests & console) */
-window.__RB = { engine, alarm, workerOk: !!worker, tickCount: 0 };
+window.__RB = { engine, alarm, bus: AppBus, workerOk: !!worker, tickCount: 0 };
 
 let persistCount = 0;
 export function tickLoop() {

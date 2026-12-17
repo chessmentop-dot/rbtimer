@@ -224,7 +224,7 @@ export const Shell = {
         body ? el('p', { class: 'alarm-body', text: body }) : null,
         el('div', { class: 'alarm-actions' },
           actionBtns,
-          btn('۵ دقیقه دیگر', { kind: 'ghost', icon: 'clock', onclick: () => alarm.snooze(5) }),
+          kind !== 'warn' ? btn('۵ دقیقه دیگر', { kind: 'ghost', icon: 'clock', onclick: () => alarm.snooze(5) }) : null,
           btn('قطع آلارم', { kind: 'soft', icon: 'x', onclick: () => alarm.stop() }),
         ),
       ));

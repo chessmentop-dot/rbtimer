@@ -1,6 +1,6 @@
 /* RBTimer service worker — offline-first app shell.
  * Data lives in localStorage (not handled here). Version bump invalidates the cache. */
-const VERSION = 'rbtimer-v1.0.3';
+const VERSION = 'rbtimer-v1.0.4';
 const PRECACHE = [
   './',
   'index.html',

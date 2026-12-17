@@ -753,5 +753,15 @@ export function createTimerEngine({ storage, logger, bus, now = () => Date.now()
     snapshot,
     hasSession: () => !!session(),
     getSession: () => session(),
+    /* diagnostics for tests/console: live warning-threshold state */
+    debugTick: () => {
+      const s = session();
+      const t = s ? (s.mode === 'standalone' ? s.st : (s.cy ? s.cy.cur : null)) : null;
+      return {
+        status: s?.status || null, mode: s?.mode || null,
+        rem: t ? curRemaining(t) : null, deadline: t?.deadline ?? null,
+        target: t?.targetMs ?? null, th: warnThresholdsMs(), warned: { ...(s?.warned || {}) },
+      };
+    },
   };
 }

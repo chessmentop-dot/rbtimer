@@ -8,6 +8,7 @@ import { timeStepper, emptyState } from '../components.js';
 import { fmtStamp, dayKey, faNum, MIN } from '../../core/time.js';
 import { downloadFile, toCSV } from '../../core/util.js';
 import { SOUNDS, CATEGORY_COLORS, STEP_KINDS, DEFAULT_SETTINGS } from '../../data/defaults.js';
+import { listCustomSounds, saveCustomSound, deleteCustomSound } from '../../core/custom-audio.js';
 import { generateSampleSessions } from '../../core/analytics.js';
 import { EVENT_TYPES } from '../../core/logger.js';
 
@@ -15,6 +16,7 @@ export function renderSettingsView(root) {
   const unsubs = [];
   const un = fn => unsubs.push(fn);
   root.innerHTML = '';
+  const soundSelectFills = [];   // used by the alarm card before its helpers run
 
   const wrap = el('div', { class: 'settings-wrap' });
   root.append(wrap);
@@ -107,16 +109,58 @@ export function renderSettingsView(root) {
       onChange: v => saveSettings({ alarm: { ...A(), volume: v / 100 } }, { silent: true }),
       format: v => faNum(v) + '٪',
     })));
-    card.append(row('تکرار آلارم', segmented({
-      options: [1, 2, 3, 4, 5].map(n => ({ value: n, label: faNum(n) + '×' })),
-      value: A().repeats ?? 2,
-      onChange: v => saveSettings({ alarm: { ...A(), repeats: v } }),
+    card.append(row('حداکثر مدت پخش آلارم', segmented({
+      options: [1, 2, 5, 10, 20, 30, 60].map(n => ({ value: n, label: faNum(n) + '′' })),
+      value: A().maxAlarmMin ?? 20,
+      onChange: v => saveSettings({ alarm: { ...A(), maxAlarmMin: v } }),
     })));
     card.append(row('توالی Snooze', segmented({
       options: [1, 5, 10, 15].map(n => ({ value: n, label: faNum(n) + ' دقیقه' })),
       value: A().snoozeMin ?? 5,
       onChange: v => saveSettings({ alarm: { ...A(), snoozeMin: v } }),
     })));
+
+    /* صداهای دلخواه کاربر */
+    const customBox = el('div', { class: 'qa-chips' });
+    async function renderCustom() {
+      customBox.innerHTML = '';
+      const list = await listCustomSounds();
+      if (!list.length) {
+        customBox.append(el('span', { class: 'muted tiny', text: 'هنوز صدایی اضافه نشده است.' }));
+        return;
+      }
+      list.forEach(sd => {
+        customBox.append(chip('🎵 ' + sd.name, {
+          onclick: () => { alarm.ensureUnlocked(); alarm.test('custom:' + sd.id); },
+        }));
+        customBox.append(btn('حذف', { kind: 'soft', size: 'sm', icon: 'trash', onclick: async () => {
+          await deleteCustomSound(sd.id);
+          alarm.invalidateCustom(sd.id);
+          logger.log('custom_sound_deleted', { meta: { id: sd.id } });
+          renderCustom();
+          refreshSoundSelects();
+        } }));
+      });
+    }
+    const fileInput = el('input', { type: 'file', accept: 'audio/*', style: { display: 'none' } });
+    fileInput.addEventListener('change', async () => {
+      const f = fileInput.files[0];
+      if (!f) return;
+      if (f.size > 15 * 1024 * 1024) { toast('حجم فایل باید کمتر از ۱۵ مگابایت باشد', { kind: 'warn' }); fileInput.value = ''; return; }
+      const name = (String(f.name).replace(/\.[^.]+$/, '') || 'صدای دلخواه').slice(0, 40);
+      try {
+        const r = await saveCustomSound(name, f);
+        logger.log('custom_sound_added', { meta: { id: r.id, name } });
+        toast('صدا اضافه شد — در انتخاب‌کننده‌های صدا با نام «' + name + '» موجود است', { kind: 'success' });
+        renderCustom();
+        refreshSoundSelects();
+      } catch { toast('ذخیره صدا ممکن نشد (حافظه مرورگر)', { kind: 'warn' }); }
+      fileInput.value = '';
+    });
+    const addSoundBtn = btn('افزودن صدا از دستگاه', { kind: 'primary', size: 'sm', icon: 'plus', onclick: () => fileInput.click() });
+    card.append(row('صداهای من', el('div', { class: 'inline-actions' }, addSoundBtn, fileInput)));
+    card.append(el('div', { class: 'qa-chips' }, customBox));
+    renderCustom();
 
     /* warning thresholds */
     const warnBox = el('div', { class: 'qa-chips' });
@@ -162,7 +206,7 @@ export function renderSettingsView(root) {
       btn('تست صدای پایان', { kind: 'ghost', icon: 'alarm', onclick: () => { alarm.ensureUnlocked(); alarm.test(A().endSound || 'chime'); } }),
     );
     card.append(el('div', { class: 'note-box' }, icon('info', 15),
-      el('span', { text: 'محدودیت مرورگر: برای پخش صدا، یک بار روی صفحه کلیک کنید (سیاست Autoplay). آلارم تا وقتی برنامه باز است — حتی در تب غیرفعال — کار می‌کند؛ ولی اگر برنامه کاملاً بسته شود، مرورگر اجازهٔ اجرای آلارم نمی‌دهد. برای پوشش کامل، برنامه را به‌صورت PWA نصب کنید و باز نگه دارید.' })));
+      el('span', { text: 'آلارم‌ها و هشدارها پیوسته پخش می‌شوند تا دکمهٔ «قطع آلارم» را بزنید؛ حداکثر تا «حداکثر مدت پخش». برای پخش در تب پس‌زمینه، یک بار روی صفحه کلیک کنید (سیاست Autoplay) و برنامه را باز نگه دارید — اگر کاملاً بسته شود، مرورگر اجازهٔ آلارم نمی‌دهد. صداهای دلخواه روی همین دستگاه ذخیره می‌شوند.' })));
   }
 
   /* ================= اهداف ================= */
@@ -297,7 +341,7 @@ export function renderSettingsView(root) {
     const card = section('درباره', 'info');
     card.append(
       el('div', { class: 'about-text' },
-        el('p', { text: 'RB تایمر نسخهٔ ۱.۰.۳ — سیستم مدیریت زمان، تایمر چرخه‌ای و تحلیل رفتار. کاملاً آفلاین و بدون سرور؛ آمادهٔ نصب به‌صورت PWA.' }),
+        el('p', { text: 'RB تایمر نسخهٔ ۱.۰.۴ — سیستم مدیریت زمان، تایمر چرخه‌ای و تحلیل رفتار. کاملاً آفلاین و بدون سرور؛ آمادهٔ نصب به‌صورت PWA.' }),
         el('p', { class: 'muted tiny', text: 'موتور زمان‌سنج بر پایهٔ timestamp است و از Refresh، تعلیق تب و تغییر ساعت خطا نمی‌گیرد. با کلید ؟ کلیدهای میان‌بر را ببینید.' }),
       ));
   }
@@ -321,11 +365,23 @@ export function renderSettingsView(root) {
     });
     return el('span', { class: 'num-box' }, input, suffix ? el('span', { class: 'muted tiny', text: suffix }) : null);
   }
+  function refreshSoundSelects() { soundSelectFills.forEach(f => f()); }
   function soundSelect(key) {
     const A = () => S().alarm || {};
     const sel = el('select', { class: 'input select' });
-    SOUNDS.forEach(sd => sel.append(el('option', { value: sd.id, text: sd.name })));
-    sel.value = A()[key] || 'chime';
+    const fill = async () => {
+      sel.innerHTML = '';
+      SOUNDS.forEach(sd => sel.append(el('option', { value: sd.id, text: sd.name })));
+      const customs = await listCustomSounds();
+      if (customs.length) {
+        const grp = el('optgroup', { label: '🎵 صداهای من' });
+        customs.forEach(sd => grp.append(el('option', { value: 'custom:' + sd.id, text: sd.name })));
+        sel.append(grp);
+      }
+      sel.value = A()[key] || 'chime';
+    };
+    fill();
+    soundSelectFills.push(fill);
     sel.addEventListener('change', () => saveSettings({ alarm: { ...A(), [key]: sel.value } }, { silent: true }));
     return el('span', { class: 'inline-actions' }, sel,
       btn('تست', { kind: 'ghost', size: 'sm', icon: 'alarm', onclick: () => { alarm.ensureUnlocked(); alarm.test(sel.value); } }));
