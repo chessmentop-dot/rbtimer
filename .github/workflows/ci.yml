@@ -15,7 +15,7 @@ jobs:
         with:
           node-version: 20
       - name: Run engine & analytics tests
-        run: node --test tests/
+        run: node --test
 
       - name: Verify single-file build
         run: node scripts/build-singlefile.mjs
