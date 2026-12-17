@@ -295,3 +295,19 @@ export function countdownDisplay({ forceHours = true } = {}) {
     },
   };
 }
+
+/**
+ * Size countdown digits so they stay INSIDE their container (the timer ring's
+ * inner circle). Width model: ExtraBold tabular digits ≈ 0.64em, colon ≈ 0.30em
+ * → hh:mm:ss ≈ 4.75em, mm:ss ≈ 2.95em. Applies an inline font-size (idempotent).
+ */
+export function fitCountdown(el, box, { pad = 0.82, max = 120 } = {}) {
+  if (!el || !box) return;
+  const w = box.clientWidth || 0;
+  if (!w) return;
+  const colons = (el.textContent.match(/:/g) || []).length;
+  const factor = colons >= 2 ? 4.75 : 2.95;
+  const size = Math.max(22, Math.min(max, (w * pad) / factor));
+  const px = Math.round(size) + 'px';
+  if (el.style.fontSize !== px) el.style.fontSize = px;
+}

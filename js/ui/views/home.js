@@ -1,5 +1,5 @@
 /* RBTimer — Timer view: run environment (live edit, lock, quick adjust, cycle progress) + quick start */
-import { el, btn, iconBtn, modal, confirmDialog, toast, chip, badge, statusBadge, timeStepper, tagInput, ringProgress, emptyState, kpi } from '../components.js';
+import { el, btn, iconBtn, modal, confirmDialog, toast, chip, badge, statusBadge, timeStepper, tagInput, ringProgress, emptyState, kpi, fitCountdown } from '../components.js';
 import { icon } from '../icons.js';
 import { Shell } from '../shell.js';
 import { engine, alarm } from '../../runtime.js';
@@ -59,10 +59,12 @@ export function renderTimerView(root) {
     const side = el('div', { class: 'timer-side' });
 
     /* --- ring + digits --- */
-    ring = ringProgress({ size: 300, stroke: 16 });
+    ring = ringProgress({ size: 320, stroke: 17 });
     digits = el('div', { class: 'countdown big', text: fmtCountdown(0, { forceHours: true }) });
     const center = el('div', { class: 'ring-center' }, digits);
     const ringBox = el('div', { class: 'ring-holder' }, ring.el, center);
+    runEls.ringBox = ringBox;
+    runEls.digits = digits;
 
     runEls.statusRow = el('div', { class: 'run-status' });
     runEls.metaLine = el('div', { class: 'run-meta' });
@@ -103,6 +105,7 @@ export function renderTimerView(root) {
     side.append(notesCard);
 
     wrap.append(main, side);
+    fitCountdown(digits, ringBox);   // keep digits inside the ring on any width
     renderRun(snap);
   }
 
@@ -592,6 +595,13 @@ export function renderTimerView(root) {
   un(AppBus.on('data:changed', () => { if (mode === 'idle') build(); }));
   un(AppBus.on('timer:completed', () => { build(); }));
   un(AppBus.on('timer:stopped', () => { build(); }));
+
+  // keep the digits inside the ring when the viewport changes
+  const onResize = () => {
+    if (mode === 'run' && runEls && runEls.digits) fitCountdown(runEls.digits, runEls.ringBox);
+  };
+  window.addEventListener('resize', onResize);
+  un(() => window.removeEventListener('resize', onResize));
 
   return () => unsubs.forEach(f => f());
 }

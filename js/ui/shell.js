@@ -1,5 +1,5 @@
 /* RBTimer — app shell: layout, hash router, theme, keyboard shortcuts, focus mode, alarm overlay */
-import { el, btn, iconBtn, modal, toast, badge } from './components.js';
+import { el, btn, iconBtn, modal, toast, badge, fitCountdown } from './components.js';
 import { icon } from './icons.js';
 import { AppBus, State, saveSettings, applyTimePrefs } from '../state.js';
 import { t, statusLabel } from '../i18n.js';
@@ -215,7 +215,7 @@ export const Shell = {
     if (actions && actions.length) {
       actions.forEach(a => actionBtns.push(btn(a.label, { kind: 'primary', icon: a.icon, onclick: () => { a.onClick?.(); this.clearAlarmOverlay(); } })));
     } else if (kind === 'step') {
-      actionBtns.push(btn('شروع مرحله بعد', { kind: 'primary', icon: 'next', onclick: () => engine.confirmNext() }));
+      actionBtns.push(btn('شروع مرحله بعد', { kind: 'primary', icon: 'next', onclick: confirmNextFromAlarm }));
     }
     const ov = el('div', { class: 'alarm-overlay', id: 'alarm-overlay' },
       el('div', { class: 'alarm-card' },
@@ -269,7 +269,7 @@ export const Shell = {
       if (s.status === 'created') mkBtn('شروع', 'play', () => engine.start(), 'primary');
       if (s.status === 'running') mkBtn('توقف موقت', 'pause', () => engine.pause());
       if (s.status === 'paused') mkBtn('ادامه', 'play', () => engine.resume(), 'primary');
-      if (s.status === 'awaiting') mkBtn('شروع مرحله بعد', 'next', () => engine.confirmNext(), 'primary');
+      if (s.status === 'awaiting') mkBtn('شروع مرحله بعد', 'next', confirmNextFromAlarm, 'primary');
       mkBtn(snapLock(s), snapLock(s) === 'قفل' ? 'lock' : 'unlock', () => { s.locked ? engine.unlock() : engine.lock(); });
       mkBtn('خروج', 'x', () => Shell.closeFocus(), 'soft');
     };
@@ -279,12 +279,16 @@ export const Shell = {
     );
     this.overlayRoot.append(ov);
     requestAnimationFrame(() => ov.classList.add('open'));
+    const fitFocus = () => fitCountdown(digits, ov.querySelector('.focus-inner'), { pad: 0.9, max: 140 });
     unsubTick = AppBus.on('timer:tick', render);
     unsubChange = AppBus.on('timer:changed', render);
     render();
+    fitFocus();
+    window.addEventListener('resize', fitFocus);
     this._focusCleanup = () => {
       if (unsubTick) unsubTick();
       if (unsubChange) unsubChange();
+      window.removeEventListener('resize', fitFocus);
       if (wakeLock) wakeLock.release().catch(() => {});
       wakeLock = null;
     };
@@ -332,4 +336,20 @@ function applyTheme() {
   document.documentElement.dataset.theme = resolved;
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', resolved === 'light' ? '#f4f6fb' : '#0a0e1a');
+}
+
+/**
+ * «شروع مرحله بعد» از اورلی آلارم یا حالت فوکوس: مرحلهٔ بعد را شروع می‌کند و
+ * آلارم (صدا + اورلی) را قطع می‌کند تا صفحه بسته شود.
+ */
+function confirmNextFromAlarm() {
+  const r = engine.confirmNext();
+  if (r && r.ok) {
+    alarm.stop();          // stops sound, clears overlay, logs alarm_stopped
+  } else if (r && r.error === 'locked') {
+    toast('قفل تایمر باز نشده — ابتدا قفل را باز کنید', { kind: 'warn' });
+  } else {
+    // state already moved on (e.g. auto-advanced) — dismiss the alarm anyway
+    alarm.stop();
+  }
 }
