@@ -95,7 +95,12 @@ out = out.replace(/<link rel="apple-touch-icon"[^>]*>\s*/g, '');
 
 fs.mkdirSync(OUT_DIR, { recursive: true });
 fs.writeFileSync(path.join(OUT_DIR, 'rbtimer.html'), out);
-fs.mkdirSync(DOWNLOAD_DIR, { recursive: true });
-fs.writeFileSync(path.join(DOWNLOAD_DIR, 'rbtimer.html'), out);
 const kb = Math.round(out.length / 1024);
-console.log(`dist/rbtimer.html written (${kb} KB) → also copied to ${DOWNLOAD_DIR}/rbtimer.html`);
+// optional convenience copy into the local sandbox download dir (skipped elsewhere, e.g. CI)
+try {
+  fs.mkdirSync(DOWNLOAD_DIR, { recursive: true });
+  fs.writeFileSync(path.join(DOWNLOAD_DIR, 'rbtimer.html'), out);
+  console.log(`dist/rbtimer.html written (${kb} KB) → also copied to ${DOWNLOAD_DIR}/rbtimer.html`);
+} catch {
+  console.log(`dist/rbtimer.html written (${kb} KB)`);
+}
