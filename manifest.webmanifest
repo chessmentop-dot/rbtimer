@@ -1,0 +1,23 @@
+{
+  "name": "RB تایمر — مدیریت زمان و تحلیل رفتار",
+  "short_name": "RB تایمر",
+  "description": "سیستم حرفه‌ای مدیریت زمان: تایمر مستقل و چرخه‌ای، ویرایش زنده، ثبت زمان واقعی، آلارم و داشبورد تحلیلی — آفلاین و خصوصی.",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0a0e1a",
+  "theme_color": "#0a0e1a",
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "تایمر جدید", "url": "./#/timer", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "داشبورد", "url": "./#/dashboard", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
